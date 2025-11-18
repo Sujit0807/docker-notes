@@ -1,0 +1,55 @@
+version: "3.8"
+services:
+  mongodb:
+    image: "mongo"
+    volumes:
+      - data:/data/db
+    container_name: mongodb # optional, to give custom name to the container, otherwise docker will generate random name
+
+    # environment:
+    # - MONGO_INITDB_ROOT_USERNAME=root
+    # - MONGO_INITDB_ROOT_PASSWORD=secret
+
+    # OR
+
+    # MONGO_INITDB_ROOT_USERNAME:root
+    # MONGO_INITDB_ROOT_PASSWORD:secret
+
+    env_file:
+      - ./env/mongo.env
+
+    # networks: # no need to create networks explicitly, docker compose will create them automatically
+    #   - goals-net
+  backend:
+    # build: "./backend" # 1st way to build image using docker compose
+    build:
+      context: "./backend" # 2nd way to build image using docker compose
+      args:
+        - MONGO_DB_USERNAME=root
+        - MONGO_DB_PASSWORD=secret
+    ports:
+      - "80:80"
+    volumes:
+      - logs:/app/logs # named volume
+      - ./backend:/app # bind mount
+      - /app/node_modules # anonymous volume
+    env_file:
+      - ./env/backend.env
+    depends_on:
+      - mongodb # backend service will wait for mongodb to start first
+  frontend:
+    build: "./frontend"
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend/src:/app/src
+      - /app/node_modules
+    depends_on:
+      - backend
+    stdin_open: true # keep the container running even if there is no terminal attached --> -it
+    tty: true # allocate a pseudo-TTY --> -it
+
+# Named volumes should be added at the end of the file
+volumes:
+  data:
+  logs:

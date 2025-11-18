@@ -1,0 +1,94 @@
+# ---------------------------------------------------------------
+# RUNNING MONGODB CONTAINER
+# ---------------------------------------------------------------
+
+# Run MongoDB container
+docker run -d -p 27017:27017 --rm --name <container_name> mongo
+
+# Replace localhost with:
+# - host.docker.internal   (for container → host communication)
+# - OR the container name/IP (for container → container communication)
+
+
+# ---------------------------------------------------------------
+# BUILD & RUN NODEJS BACKEND
+# ---------------------------------------------------------------
+
+# Build Node.js custom image
+docker build -t <image_name> .
+
+# Run Node.js container
+docker run -d -p 8000:80 --rm --name <container_name> <image_name>
+
+
+# ---------------------------------------------------------------
+# BUILD & RUN FRONTEND (REACT)
+# ---------------------------------------------------------------
+
+# Build frontend custom image (run in directory where Dockerfile exists)
+docker build -t <image_name> .
+
+# Run React app container (React needs -it)
+docker run -it --name <container_name> --rm -p 3000:3000 <image_name>
+
+
+# ===================================================================
+# SECOND WAY: CONNECTING ALL CONTAINERS USING A CUSTOM NETWORK
+# (When using a network, publishing internal-to-internal ports is not needed)
+# ===================================================================
+
+# Run a container inside a network
+docker run -d --name <container_name> --rm --network <network_name> <image_name>
+# Example:
+# docker run -d --name mongodb --rm --network goals-net mongo
+
+
+# ---------------------------------------------------------------
+# BACKEND WITH NETWORK
+# ---------------------------------------------------------------
+
+# Replace DB connection URL with container name (e.g., "mongodb")
+
+# Build backend image
+docker build -t <image_name> .
+# Example:
+# docker build -t goals-node .
+
+# Run backend container in the network
+docker run -d -p 80:80 --name <container_name> --rm --network <network_name> <image_name>
+# Example:
+# docker run -d -p 80:80 --name goals-backend --rm --network goals-net goals-node
+
+
+# ---------------------------------------------------------------
+# FRONTEND WITH NETWORK
+# ---------------------------------------------------------------
+
+# Build frontend image
+docker build -t <image_name> .
+# Example:
+# docker build -t goals-react .
+
+# Run frontend container (frontend must publish port)
+docker run -it -p 3000:3000 --name <container_name> --rm <image_name>
+# Example:
+# docker run -it -p 3000:3000 --name goals-frontend --rm goals-react
+
+
+# Now use volume for mongo db to keep data persist
+docker run -d --name mongodb --rm -v data:/data/db --network goals-net mongo
+
+# In backend as well add those username and password
+mongodb://username:password@container_name:27017/course-goals?authSource=admin
+
+# Add environment variable for username and password of db (for authentication)
+docker run -d --name mongodb --rm -v data:/data/db --network -e MONGO_INITDB_ROOT_USERNAME=sujitmali -e MONGO_INITDB_ROOT_PASSWORD=secret goals-net mongo
+
+# Now lets keep logs file from backend persisted --> use named volume & bind mounts for live code updates
+docker run -d -p 80:80 --name goals-backend --rm -v /Users/sujitmali/Desktop/Docker/7-multi-container-application/backend:/app -v logs:/app/logs -v /app/node_modules --network goals-net goals-node
+
+# Now for auto code loading --> use nodemon
+# Change docker file cmd command to ["npm", "start"] and change inside package json with script npm start: nodemon app.js
+
+# Auto code update to container use bind mounts for frontend react application
+docker run -it -p 3000:3000 --name goals-frontend -v /Users/sujitmali/Desktop/Docker/7-multi-container-application/frontend/src:/app/src --rm goals-react 

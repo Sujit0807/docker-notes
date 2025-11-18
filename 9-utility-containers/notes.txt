@@ -1,0 +1,12 @@
+# docker run -it node
+# docker run -d -it node
+# docker exec <container_name> <command_to_run>
+# docker run -it <image> <command>
+# e.g docker run -t node npm init
+------------------------------------------------
+docker build -t node-util
+docker run -it -v /path/to/folder:/app npm init
+------------------------------------------------
+# Running via docker compose
+docker-compose run --rm <container/service_name> <command>
+e.g docker-compose run --rm npm init
